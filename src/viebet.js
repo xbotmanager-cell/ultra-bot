@@ -14,8 +14,12 @@ export class VieBet {
     return json;
   }
   health() { return this.call('GET', '/api/bot/health'); }
-  createSlip({ targetOdds, stake, joinUrl }) {
-    return this.call('POST', '/api/bot/slips', { targetOdds, stake, joinUrl });
+  createSlip({ targetOdds, maxOdds, stake, joinUrl }) {
+    // Correct Score matches ONLY, strict (no fallback to other markets),
+    // random target, total odds always under maxOdds.
+    return this.call('POST', '/api/bot/slips', {
+      targetOdds, maxOdds, markets: ['correct_score'], strictMarkets: true, stake, joinUrl,
+    });
   }
   booking(code) { return this.call('GET', `/api/bot/booking/${encodeURIComponent(code)}`); }
   async image(code, won = false) {

@@ -9,7 +9,7 @@ export function loadConfig(env = process.env) {
     channelInvite: env.WHATSAPP_CHANNEL_INVITE || '',
     groqApiKey: env.GROQ_API_KEY || '',
     groqModel: env.GROQ_MODEL || 'llama-3.3-70b-versatile',
-    targetOdds: Number(env.TARGET_ODDS || 55),
+    maxOdds: Number(env.MAX_ODDS || 100), // total odds random, always UNDER this (changeable: .setodds)
     stake: Number(env.STAKE || 5000),
     joinUrl: env.JOIN_URL || 'https://tinyurl.com/BETNowyuo',
     postTimesEat: (env.POST_TIMES_EAT || '09:00,15:00,20:00').split(',').map(s => s.trim()).filter(Boolean),

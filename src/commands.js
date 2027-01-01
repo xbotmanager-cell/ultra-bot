@@ -1,7 +1,7 @@
 // Owner WhatsApp commands. Prefix is configurable in Supabase bot_settings
 // (key: prefix, default ".") e.g. .start .stop .status .slip .menu
 // .setprompt <slip|won|lost> <text>  .setslips <n>  .setprefix <p>
-// .setodds <n>  .setstake <n>  .settimes 09:00,15:00,20:00
+// .setodds <max> (random odds under max, correct score)  .setstake <n>  .settimes 09:00,15:00,20:00
 export function extractText(msg) {
   const m = msg?.message || {};
   return (m.conversation || m.extendedTextMessage?.text || m.imageMessage?.caption || '').trim();
@@ -45,7 +45,7 @@ export async function handleCommand({ cfg, settings, session, poster }, msg) {
         `WhatsApp: ${session.connected ? '✅ connected' : '❌ haijaunganishwa'}`,
         `Channel: ${session.channelJid || 'haijulikani'}`,
         `Mikeka/siku: ${cur.slips_per_day} (${times.join(', ')} EAT)`,
-        `Odds target: ${cur.target_odds}+ | Stake: TSh ${Number(cur.stake).toLocaleString()}`,
+        `Odds: random chini ya ${cur.max_odds} (Correct Score) | Stake: TSh ${Number(cur.stake).toLocaleString()}`,
         `Prefix: ${prefix}`,
       ].join('\n'));
       return true;
@@ -96,9 +96,9 @@ export async function handleCommand({ cfg, settings, session, poster }, msg) {
     }
     case 'setodds': {
       const n = Number(arg);
-      if (!(n > 1)) { await reply(`Tumia: ${prefix}setodds 55`); return true; }
-      await settings.set('target_odds', n);
-      await reply(`✅ Target odds: ${n}+`);
+      if (!(n >= 5 && n <= 1000)) { await reply(`Tumia: ${prefix}setodds 100 (max odds)`); return true; }
+      await settings.set('max_odds', n);
+      await reply(`✅ Max odds: ${n}. Mikeka itakuwa Correct Score, odds random chini ya ${n} (si fixed).`);
       return true;
     }
     case 'setstake': {
@@ -118,7 +118,7 @@ export async function handleCommand({ cfg, settings, session, poster }, msg) {
         `${prefix}slip — tuma mkeka sasa hivi`,
         `${prefix}setslips 3 — mikeka kwa siku`,
         `${prefix}settimes 09:00,15:00,20:00 — muda (EAT)`,
-        `${prefix}setodds 55 — target odds`,
+        `${prefix}setodds 100 — max odds (random chini yake, Correct Score)`,
         `${prefix}setstake 5000 — stake`,
         `${prefix}prompt — ona AI prompts`,
         `${prefix}setprompt slip <text> — badili AI prompt`,

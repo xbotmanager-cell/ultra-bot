@@ -14,7 +14,7 @@ export class Settings {
       prefix: cfg.prefix || '.',           // command prefix, e.g. .start
       slips_per_day: cfg.slipsPerDay || (cfg.postTimesEat?.length || 3),
       post_times_eat: cfg.postTimesEat || ['09:00', '15:00', '20:00'],
-      target_odds: cfg.targetOdds || 55,
+      max_odds: cfg.maxOdds || 100, // random total odds under this; .setodds <max>
       stake: cfg.stake || 5000,
       join_url: cfg.joinUrl || '',
       ai_prompt_slip: DEFAULT_PROMPTS.slip,
@@ -46,6 +46,15 @@ export class Settings {
     const s = await this.load();
     return effectiveTimes(s.post_times_eat, s.slips_per_day);
   }
+}
+
+// Random slip target: never fixed (si 55 kila mara). Under maxOdds,
+// e.g. max 100 -> random 20..92 each slip. Server also caps total < maxOdds.
+export function randomTargetOdds(maxOdds, rng = Math.random) {
+  const max = Math.max(5, Number(maxOdds) || 100);
+  const lo = Math.min(20, max * 0.4);
+  const hi = max * 0.92;
+  return Math.round((lo + rng() * Math.max(1, hi - lo)) * 100) / 100;
 }
 
 export function effectiveTimes(times, slipsPerDay) {

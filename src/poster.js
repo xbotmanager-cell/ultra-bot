@@ -2,16 +2,17 @@ import { slipCaption, resultCaption } from './caption.js';
 import { groqHeadline } from './groq.js';
 import { normalizeSlip } from './viebet.js';
 import { sendSticker } from './stickers.js';
+import { randomTargetOdds } from './settings.js';
 
 export class Poster {
   constructor(cfg, { session, viebet, store, db, settings = null }) {
     Object.assign(this, { cfg, session, viebet, store, db, settings });
   }
-  async live() { const s = this.settings ? await this.settings.load() : {}; return { targetOdds: s.target_odds ?? this.cfg.targetOdds, stake: s.stake ?? this.cfg.stake, joinUrl: s.join_url || this.cfg.joinUrl, prompts: s, template: s.caption_template || '' }; }
+  async live() { const s = this.settings ? await this.settings.load() : {}; const maxOdds = Number(s.max_odds ?? this.cfg.maxOdds) || 100; return { maxOdds, targetOdds: randomTargetOdds(maxOdds), stake: s.stake ?? this.cfg.stake, joinUrl: s.join_url || this.cfg.joinUrl, prompts: s, template: s.caption_template || '' }; }
   async generateAndPostSlip() {
     const live = await this.live();
     const resp = await this.viebet.createSlip({
-      targetOdds: live.targetOdds, stake: live.stake, joinUrl: live.joinUrl,
+      targetOdds: live.targetOdds, maxOdds: live.maxOdds, stake: live.stake, joinUrl: live.joinUrl,
     });
     const slip = normalizeSlip(resp);
     if (!slip.bookingCode) throw new Error('VieBet API returned no booking code');

@@ -83,7 +83,7 @@ test('commands prefix + setslips/setprompt in Supabase settings', async () => {
     select: async () => [...rows].map(([key, value]) => ({ key, value })),
     upsert: async (_t, [row]) => rows.set(row.key, row.value),
   };
-  const cfg = { prefix: '.', postTimesEat: ['09:00','15:00','20:00'], targetOdds: 55, stake: 5000, joinUrl: 'x', ownerNumbers: ['255700000000'] };
+  const cfg = { prefix: '.', postTimesEat: ['09:00','15:00','20:00'], maxOdds: 100, stake: 5000, joinUrl: 'x', ownerNumbers: ['255700000000'] };
   const settings = new Settings(db, cfg);
   const sent = [];
   const session = { connected: true, channelJid: '120363@newsletter', sock: { sendMessage: async (jid, c) => sent.push(c.text) } };
@@ -102,6 +102,24 @@ test('commands prefix + setslips/setprompt in Supabase settings', async () => {
   assert.equal(await handleCommand({ cfg, settings, session, poster }, msg('.status')), false);
   assert.equal(await handleCommand({ cfg, settings, session, poster }, msg('!status')), true);
   assert.ok(sent.length >= 5);
+});
+
+test('random target odds under max + setodds sets max_odds', async () => {
+  const { randomTargetOdds } = await import('../src/settings.js');
+  for (let i = 0; i < 200; i++) {
+    const t = randomTargetOdds(100);
+    assert.ok(t >= 20 && t < 100, `target ${t}`);
+  }
+  assert.ok(randomTargetOdds(50, () => 0.999) < 50);
+  assert.notEqual(randomTargetOdds(100, () => 0), randomTargetOdds(100, () => 1));
+  const rows = new Map();
+  const db = { select: async () => [...rows].map(([key, value]) => ({ key, value })), upsert: async (_t, [row]) => rows.set(row.key, row.value) };
+  const cfg = { prefix: '.', postTimesEat: ['09:00'], maxOdds: 100, stake: 5000, joinUrl: 'x', ownerNumbers: ['255700000000'] };
+  const settings = new Settings(db, cfg);
+  const session = { connected: true, channelJid: 'x', sock: { sendMessage: async () => {} } };
+  const msg = text => ({ key: { remoteJid: '255700000000@s.whatsapp.net', fromMe: false }, message: { conversation: text } });
+  await handleCommand({ cfg, settings, session, poster: {} }, msg('.setodds 80'));
+  assert.equal(rows.get('max_odds'), 80);
 });
 
 test('pair page html', () => {

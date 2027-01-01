@@ -22,7 +22,7 @@ Pairing: code itaonekana kwenye logs (WhatsApp → Linked devices → Link with 
 | BOT_NUMBER | Namba ya bot, mfano 2557xxxxxxxx |
 | WHATSAPP_CHANNEL_JID | `120363...@newsletter` au tumia WHATSAPP_CHANNEL_INVITE link |
 | GROQ_API_KEY / GROQ_MODEL | AI headlines (optional) |
-| TARGET_ODDS / STAKE | Default 55 / 5000 |
+| MAX_ODDS | Max total odds, default 100. Kila mkeka odds ni RANDOM chini ya max (si 55 fixed), Correct Score matches tu. Badili WhatsApp: `.setodds 100` (Supabase `max_odds`) |
 | JOIN_URL | Link ya caption |
 | POST_TIMES_EAT | Muda wa kutuma mikeka, mfano `09:00,15:00,20:00` |
 | RESULT_CHECK_MINUTES | Kuangalia matokeo, default 5 |
@@ -59,12 +59,12 @@ Weka `OWNER_NUMBER=2557xxxxxxxx` (au tuma kutoka namba ya bot yenyewe).
 - `.slip` — tuma mkeka sasa hivi
 - `.setslips 3` — mikeka kwa siku (Supabase `slips_per_day`)
 - `.settimes 09:00,15:00,20:00` — muda EAT
-- `.setodds 55` / `.setstake 5000`
+- `.setodds 100` — max odds (random chini yake) / `.setstake 5000`
 - `.prompt` — ona AI prompts
 - `.setprompt slip <text {odds}>` — badili AI prompt (Supabase, si hardcoded)
 
 ## Settings (Supabase bot_settings, editable)
-`enabled`, `prefix`, `slips_per_day`, `post_times_eat`, `target_odds`, `stake`, `join_url`,
+`enabled`, `prefix`, `slips_per_day`, `post_times_eat`, `max_odds`, `stake`, `join_url`,
 `ai_prompt_slip/won/lost` (placeholder `{odds}`), `caption_template`
 (empty = format halisi; placeholders `{headline} {odds} {stake} {target} {payout} {code} {join}`).
 Env ni defaults za mwanzo tu. `GET/POST /settings` pia inapatikana (POST inahitaji PAIR_TOKEN kama imewekwa).
