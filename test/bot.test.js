@@ -127,14 +127,25 @@ test('pair page html', () => {
   assert.match(pairPageHtml(), /\/pair\/status/);
 });
 
-test('no bot/owner/viebet env + setkey stores in Supabase', async () => {
+test('no bot/owner/viebet env + auto-connect register (no key typed)', async () => {
   const cfg = loadConfig({ SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_x', WHATSAPP_CHANNEL_INVITE: 'https://whatsapp.com/channel/x' });
   assert.equal(cfg.botNumber, undefined); assert.equal(cfg.ownerNumbers, undefined); assert.equal(cfg.viebetApiKey, undefined);
-  const rows = new Map();
+  const rows = new Map([['bot_number', '255700000000']]);
   const db = { select: async () => [...rows].map(([key, value]) => ({ key, value })), upsert: async (_t, [row]) => rows.set(row.key, row.value) };
   const settings = new Settings(db, { prefix: '.', postTimesEat: ['09:00'] });
+  const { VieBet } = await import('../src/viebet.js');
+  let registered = null;
+  const fetchFn = async (url, opts) => {
+    if (url.endsWith('/api/bot/register')) { registered = JSON.parse(opts.body); return { ok: true, json: async () => ({ ok: true, token: 'vb_live_auto123' }) }; }
+    return { ok: true, text: async () => JSON.stringify({ ok: true }) };
+  };
+  const vb = new VieBet({ viebetBaseUrl: 'https://viebet.example' }, fetchFn, settings);
+  await vb.ensureConnected();
+  assert.ok(registered.deviceId.startsWith('bot_')); assert.ok(registered.claimSecret.length >= 24);
+  assert.equal(registered.botNumber, '255700000000');
+  assert.equal(rows.get('viebet_token'), 'vb_live_auto123');
+  // .setkey is gone
   const session = { connected: true, pairedNumber: '255700000000', sock: { sendMessage: async () => {} } };
-  const msg = { key: { remoteJid: '255700000000@s.whatsapp.net', fromMe: true }, message: { conversation: '.setkey vb_live_test123' } };
-  assert.equal(await handleCommand({ cfg: {}, settings, session, poster: {} }, msg), true);
-  assert.equal(rows.get('viebet_api_key'), 'vb_live_test123');
+  const msg = { key: { remoteJid: '255700000000@s.whatsapp.net', fromMe: true }, message: { conversation: '.setkey vb_live_x' } };
+  assert.equal(await handleCommand({ cfg: {}, settings, session, poster: {} }, msg), false);
 });

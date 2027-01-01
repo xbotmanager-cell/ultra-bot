@@ -30,17 +30,11 @@ export async function handleCommand({ cfg, settings, session, poster }, msg) {
   const times = await settings.effectiveTimes();
 
   switch (cmd) {
-    case 'setkey': {
-      const key = arg.trim();
-      if (!/^vb_(live|test|master)_\S+$/.test(key)) { await reply(`Tumia: ${prefix}setkey vb_live_... (tengeneza Admin -> API Keys, scope All)`); return true; }
-      await settings.set('viebet_api_key', key);
-      try { await session.sock?.sendMessage(jid, { delete: msg.key }); } catch {}
-      await reply('✅ VieBet imeunganishwa moja kwa moja (admin power). Key imehifadhiwa Supabase, si env.');
-      return true;
-    }
     case 'connect': {
-      const cur = await settings.load(true);
-      await reply(cur.viebet_api_key ? '✅ VieBet connected (admin power).' : `❌ Bado. Tengeneza key Admin -> API Keys (scope All), kisha tuma ${prefix}setkey <key> hapa.`);
+      try {
+        if (poster?.viebet?.ensureConnected) await poster.viebet.ensureConnected();
+        await reply('✅ VieBet connected moja kwa moja (admin power). Hakuna key, hakuna approval.');
+      } catch (e) { await reply(`❌ VieBet haijaunganishwa: ${e.message}`); }
       return true;
     }
     case 'start':
@@ -61,7 +55,7 @@ export async function handleCommand({ cfg, settings, session, poster }, msg) {
         `Mikeka/siku: ${cur.slips_per_day} (${times.join(', ')} EAT)`,
         `Odds: random chini ya ${cur.max_odds} (Correct Score) | Stake: TSh ${Number(cur.stake).toLocaleString()}`,
         `Prefix: ${prefix}`,
-        `VieBet: ${cur.viebet_api_key ? '✅ connected' : '❌ tuma ' + prefix + 'setkey <key>'}`,
+        `VieBet: ${cur.viebet_token ? '✅ connected (auto)' : '⏳ inaunganishwa automatically'}`,
         `Bot/Owner: ${session.pairedNumber || cur.bot_number || 'haijapairiwa'}`,
       ].join('\n'));
       return true;
@@ -139,8 +133,7 @@ export async function handleCommand({ cfg, settings, session, poster }, msg) {
         `${prefix}prompt — ona AI prompts`,
         `${prefix}setprompt slip <text> — badili AI prompt`,
         `${prefix}setprefix ! — badili prefix`,
-        `${prefix}setkey <key> — unganisha VieBet (mara moja, Supabase)`,
-        `${prefix}connect — hali ya connection`,
+        `${prefix}connect — unganisha VieBet automatically (hakuna key)`,
       ].join('\n'));
       return true;
     default:

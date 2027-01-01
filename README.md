@@ -6,7 +6,7 @@ Baileys WhatsApp bot: inaunda mikeka VieBet kwa API, inatuma booking image + cap
 1. Supabase mpya ya bot: run `sql/001_bot_schema.sql` kwenye SQL Editor.
 2. Weka env muhimu tu: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `WHATSAPP_CHANNEL_INVITE`, `GROQ_API_KEY`, `MAX_ODDS`.
 3. Pair WhatsApp kwenye `/pair` (weka namba hapo). Bot number = namba iliyopairiwa, owner = namba hiyo hiyo (hakuna BOT_NUMBER/OWNER_NUMBER env).
-4. **Unganisha VieBet (mara moja):** VieBet Admin → API Keys tengeneza key scope All, kisha WhatsApp tuma `.setkey <key>` kutoka namba ya bot. Key inahifadhiwa Supabase bot_settings, message inafutwa, hakuna VIEBET_API_KEY env.
+4. **VieBet inaunganishwa automatically:** bot ya kwanza kujisajili inakuwa trusted + locked, token inatolewa yenyewe na kuhifadhiwa Supabase. Hakuna key ya kuandika, hakuna approval. Admin anaweza Revoke/Reset: VieBet Admin → API Keys → WhatsApp Bot Integration.
 4. Bot number lazima iwe **admin wa channel**.
 
 ## Run (one command)
@@ -53,7 +53,7 @@ Prefix inabadilishwa Supabase `bot_settings.prefix` (default `.`), au `.setprefi
 Owner ni namba ya bot yenyewe (iliyopairiwa). Tuma commands kutoka namba hiyo.
 
 - `.menu` — commands zote
-- `.setkey <key>` — unganisha VieBet mara moja (Supabase) / `.connect` — hali
+- `.connect` — unganisha VieBet automatically (hakuna key) / `.status` — hali
 - `.start` / `.stop` — washa / simamisha kutuma mikeka (Supabase `enabled`)
 - `.status` — hali ya bot
 - `.slip` — tuma mkeka sasa hivi

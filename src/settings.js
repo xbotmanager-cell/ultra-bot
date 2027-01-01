@@ -20,7 +20,9 @@ export class Settings {
       ai_prompt_slip: DEFAULT_PROMPTS.slip,
       ai_prompt_won: DEFAULT_PROMPTS.won,
       ai_prompt_lost: DEFAULT_PROMPTS.lost,
-      viebet_api_key: '',                  // set once via WhatsApp .setkey, stored Supabase only (never env)
+      viebet_token: '',                    // auto-issued by VieBet on first register, stored Supabase only
+      bot_device_id: '',                   // auto-generated device identity (Supabase)
+      bot_claim_secret: '',                // auto-generated, hashed server-side (Supabase)
       bot_number: '',                      // paired WhatsApp number, auto-saved on connect
       caption_template: '',                // empty = built-in exact format; placeholders {odds} {stake} {target} {code} {join} {headline}
     };

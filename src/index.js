@@ -40,7 +40,7 @@ createServer(async (req, res) => {
       return json(res, 200, { ok: true, code: await session.requestCode(number) });
     }
     if (path === '/health') { const s = await settings.load(); return json(res, 200, { ok: true, whatsapp: session.connected, channel: session.channelJid, enabled: s.enabled, prefix: s.prefix, slipsPerDay: s.slips_per_day, times: await settings.effectiveTimes() }); }
-    if (path === '/settings' && req.method === 'GET') { const s = { ...(await settings.load(true)) }; s.viebet_api_key = s.viebet_api_key ? '••••set' : ''; return json(res, 200, s); }
+    if (path === '/settings' && req.method === 'GET') { const s = { ...(await settings.load(true)) }; s.viebet_token = s.viebet_token ? '••••set' : ''; s.bot_claim_secret = s.bot_claim_secret ? '••••set' : ''; return json(res, 200, s); }
     if (path === '/settings' && req.method === 'POST') {
       if (!pairAuthed(req)) return json(res, 401, { ok: false, error: 'Token si sahihi' });
       const body = await readBody(req);
@@ -52,6 +52,16 @@ createServer(async (req, res) => {
   } catch (e) { return json(res, 500, { ok: false, error: e.message }); }
 }).listen(cfg.port, () => console.log(`Pair page: http://localhost:${cfg.port}/pair Health: /health`));
 await session.start();
+// Auto-connect to VieBet: first device auto-trusted + locked, token issued
+// automatically. Retry until WhatsApp paired (bot number known) + VieBet up.
+const viebetClient = poster.viebet;
+const tryAutoConnect = async () => {
+  try { await viebetClient.ensureConnected(); console.log('VieBet auto-connected ✅ (admin power, no key)'); return true; }
+  catch (e) { console.log('VieBet auto-connect pending:', e.message); return false; }
+};
+if (!(await tryAutoConnect())) {
+  const timer = setInterval(async () => { if (await tryAutoConnect()) clearInterval(timer); }, 30000);
+}
 startScheduler(cfg, poster, db, settings);
 const s = await settings.load();
 console.log(`Scheduler: ${s.slips_per_day} slips/day at ${(await settings.effectiveTimes()).join(', ')} EAT, prefix "${s.prefix}", enabled=${s.enabled}`);

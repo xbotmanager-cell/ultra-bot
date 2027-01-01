@@ -4,7 +4,7 @@ export function loadConfig(env = process.env) {
     supabaseKey: env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SECRET_KEY || '',
     viebetBaseUrl: (env.VIEBET_BASE_URL || 'https://viebet.lupinverse.site').replace(/\/$/, ''),
     // No VIEBET_API_KEY / BOT_NUMBER / OWNER_NUMBER env: bot number = paired
-    // WhatsApp number, owner = same number, VieBet key via .setkey (Supabase).
+    // WhatsApp number, owner = same number, VieBet auto-connects on first register (no key, no approval).
     channelJid: env.WHATSAPP_CHANNEL_JID || '',
     channelInvite: env.WHATSAPP_CHANNEL_INVITE || '',
     groqApiKey: env.GROQ_API_KEY || '',
