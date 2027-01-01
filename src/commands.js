@@ -15,7 +15,17 @@ export function isOwner(cfg, msg, session = null) {
   return !!paired && !!sender && (sender.endsWith(paired) || paired.endsWith(sender));
 }
 
-export async function handleCommand({ cfg, settings, session, poster }, msg) {
+// .sendmkeka 20o 4500b -> {odds:20, stake:4500}; o=odds, b=bet amount. Vyote optional.
+export function parseSendMkeka(arg) {
+  const out = {};
+  for (const tok of String(arg || '').toLowerCase().split(/\s+/).filter(Boolean)) {
+    let m = tok.match(/^(\d+(?:\.\d+)?)o$/); if (m) { out.odds = Number(m[1]); continue; }
+    m = tok.match(/^(\d[\d,]*)b$/); if (m) { out.stake = Number(m[1].replace(/,/g, '')); continue; }
+    if (/^\d+(\.\d+)?$/.test(tok) && !out.odds) out.odds = Number(tok);
+  }
+  return out;
+}
+export async function handleCommand({ cfg, settings, session, poster, store }, msg) {
   const text = extractText(msg);
   if (!text) return false;
   const s = await settings.load();
@@ -54,10 +64,40 @@ export async function handleCommand({ cfg, settings, session, poster }, msg) {
         `Channel: ${session.channelJid || 'haijulikani'}`,
         `Mikeka/siku: ${cur.slips_per_day} (${times.join(', ')} EAT)`,
         `Odds: random chini ya ${cur.max_odds} (Correct Score) | Stake: TSh ${Number(cur.stake).toLocaleString()}`,
-        `Prefix: ${prefix}`,
+        `AI channel: ${cur.ai_channel_enabled ? '✅ ON (inapanga siku)' : '⏸️ OFF'} | Prefix: ${prefix}`,
         `VieBet: ${cur.viebet_token ? '✅ connected (auto)' : '⏳ inaunganishwa automatically'}`,
         `Bot/Owner: ${session.pairedNumber || cur.bot_number || 'haijapairiwa'}`,
       ].join('\n'));
+      return true;
+    }
+    case 'mikeka': {
+      const rows = store?.listSlips ? await store.listSlips(30) : [];
+      if (!rows?.length) { await reply('Hakuna mikeka iliyotumwa bado.'); return true; }
+      const lines = rows.map((r, i) => {
+        const d = r.created_at ? new Date(r.created_at).toLocaleString('en-GB', { timeZone: 'Africa/Dar_es_Salaam', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        const st = r.status === 'won' ? '✅ WON' : r.status === 'lost' ? '❌ LOST' : '⏳ OPEN';
+        return `${i + 1}. ${r.booking_code} | Odds ${Number(r.total_odds).toFixed(2)} | TSh ${Number(r.stake).toLocaleString()} | ${st} | ${d}`;
+      });
+      await reply(`🎟️ *Mikeka iliyotumwa (${rows.length})*\n` + lines.join('\n'));
+      return true;
+    }
+    case 'ai': {
+      const mode = arg.toLowerCase();
+      if (mode !== 'on' && mode !== 'off') { await reply(`Tumia: ${prefix}ai on  au  ${prefix}ai off`); return true; }
+      await settings.set('ai_channel_enabled', mode === 'on');
+      if (mode === 'on') await settings.set('ai_plan', null); // plan mpya ya leo
+      await reply(mode === 'on'
+        ? '🤖✅ AI ya channel imewashwa. Inapanga mikeka ya leo yenyewe, inatangaza kabla, inatuma muda ukifika.'
+        : '🤖⏸️ AI ya channel imezimwa. Mikeka inafuata muda wa kawaida.');
+      return true;
+    }
+    case 'sendmkeka': {
+      const { odds, stake } = parseSendMkeka(arg);
+      await reply(`⏳ Natuma mkeka sasa${odds ? ` odds ${odds}` : ''}${stake ? ` bet TSh ${stake.toLocaleString()}` : ' bet random'}...`);
+      try {
+        const slip = await poster.generateAndPostSlip({ targetOdds: odds, stake });
+        await reply(`✅ Mkeka umetumwa channel. Code: ${slip.bookingCode} Odds: ${Number(slip.totalOdds).toFixed(2)} Stake: TSh ${Number(slip.stake).toLocaleString()}`);
+      } catch (e) { await reply(`❌ Imeshindikana: ${e.message}`); }
       return true;
     }
     case 'slip':
@@ -85,7 +125,7 @@ export async function handleCommand({ cfg, settings, session, poster }, msg) {
     case 'setprompt': {
       const [kind, ...words] = arg.split(/\s+/);
       const promptText = words.join(' ').trim();
-      if (!['slip', 'won', 'lost'].includes(kind) || !promptText) {
+      if (!['slip', 'won', 'lost', 'hype', 'plan'].includes(kind) || !promptText) {
         await reply(`Tumia: ${prefix}setprompt slip Andika headline fupi ya Kiswahili odds {odds}...`);
         return true;
       }
@@ -95,7 +135,7 @@ export async function handleCommand({ cfg, settings, session, poster }, msg) {
     }
     case 'prompt': {
       const cur = await settings.load(true);
-      await reply(`📝 *AI Prompts (Supabase)*\n\nSLIP:\n${cur.ai_prompt_slip}\n\nWON:\n${cur.ai_prompt_won}\n\nLOST:\n${cur.ai_prompt_lost}`);
+      await reply(`📝 *AI Prompts (Supabase)*\n\nSLIP:\n${cur.ai_prompt_slip}\n\nWON:\n${cur.ai_prompt_won}\n\nLOST:\n${cur.ai_prompt_lost}\n\nHYPE:\n${cur.ai_prompt_hype}\n\nPLAN:\n${cur.ai_prompt_plan}`);
       return true;
     }
     case 'setprefix': {
@@ -126,6 +166,9 @@ export async function handleCommand({ cfg, settings, session, poster }, msg) {
         `${prefix}stop — simamisha bot`,
         `${prefix}status — hali ya bot`,
         `${prefix}slip — tuma mkeka sasa hivi`,
+        `${prefix}sendmkeka 20o 4500b — mkeka sasa (o=odds, b=bet; bet default random <50,000)`,
+        `${prefix}mikeka — mikeka yote iliyotumwa`,
+        `${prefix}ai on / ${prefix}ai off — AI ya channel (hype + inapanga mikeka ya siku)`, 
         `${prefix}setslips 3 — mikeka kwa siku`,
         `${prefix}settimes 09:00,15:00,20:00 — muda (EAT)`,
         `${prefix}setodds 100 — max odds (random chini yake, Correct Score)`,

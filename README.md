@@ -56,7 +56,10 @@ Owner ni namba ya bot yenyewe (iliyopairiwa). Tuma commands kutoka namba hiyo.
 - `.connect` — unganisha VieBet automatically (hakuna key) / `.status` — hali
 - `.start` / `.stop` — washa / simamisha kutuma mikeka (Supabase `enabled`)
 - `.status` — hali ya bot
-- `.slip` — tuma mkeka sasa hivi
+- `.slip` — tuma mkeka sasa hivi (stake random <50,000)
+- `.sendmkeka 20o 4500b` — mkeka sasa hivi (o=odds, b=bet amount; bet default random <50,000, payout inafuata app max win)
+- `.mikeka` — mikeka yote iliyotumwa (code, odds, stake, status, tarehe)
+- `.ai on` / `.ai off` — AI ya channel: hype za mtaani fupi, inapanga mikeka mingapi + muda wa siku (Supabase `ai_plan`), inatangaza "MKEKA umevuja" kabla, inatuma muda ukifika
 - `.setslips 3` — mikeka kwa siku (Supabase `slips_per_day`)
 - `.settimes 09:00,15:00,20:00` — muda EAT
 - `.setodds 100` — max odds (random chini yake) / `.setstake 5000`
@@ -65,6 +68,6 @@ Owner ni namba ya bot yenyewe (iliyopairiwa). Tuma commands kutoka namba hiyo.
 
 ## Settings (Supabase bot_settings, editable)
 `enabled`, `prefix`, `slips_per_day`, `post_times_eat`, `max_odds`, `stake`, `join_url`,
-`ai_prompt_slip/won/lost` (placeholder `{odds}`), `caption_template`
+`ai_prompt_slip/won/lost/hype/plan`, `ai_channel_enabled`, `ai_plan`, `stake_random_max`, `caption_template`
 (empty = format halisi; placeholders `{headline} {odds} {stake} {target} {payout} {code} {join}`).
 Env ni defaults za mwanzo tu. `GET/POST /settings` pia inapatikana (POST inahitaji PAIR_TOKEN kama imewekwa).

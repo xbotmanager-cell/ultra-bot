@@ -2,21 +2,28 @@ import { slipCaption, resultCaption } from './caption.js';
 import { groqHeadline } from './groq.js';
 import { normalizeSlip } from './viebet.js';
 import { sendSticker } from './stickers.js';
-import { randomTargetOdds } from './settings.js';
+import { randomTargetOdds, randomStake, capStakeForPayout } from './settings.js';
 
 export class Poster {
   constructor(cfg, { session, viebet, store, db, settings = null }) {
     Object.assign(this, { cfg, session, viebet, store, db, settings });
   }
-  async live() { const s = this.settings ? await this.settings.load() : {}; const maxOdds = Number(s.max_odds ?? this.cfg.maxOdds) || 100; return { maxOdds, targetOdds: randomTargetOdds(maxOdds), stake: s.stake ?? this.cfg.stake, joinUrl: s.join_url || this.cfg.joinUrl, prompts: s, template: s.caption_template || '' }; }
-  async generateAndPostSlip() {
+  async live() { const s = this.settings ? await this.settings.load() : {}; const maxOdds = Number(s.max_odds ?? this.cfg.maxOdds) || 100; return { maxOdds, targetOdds: randomTargetOdds(maxOdds), stakeMax: s.stake_random_max || 50000, joinUrl: s.join_url || this.cfg.joinUrl, prompts: s, template: s.caption_template || '' }; }
+  // opts: {targetOdds, stake} — stake default RANDOM chini ya 50,000 (si 5000),
+  // inakatwa kufuata app max win / max bet (VieBet settings halisi).
+  async generateAndPostSlip(opts = {}) {
     const live = await this.live();
+    const targetOdds = Number(opts.targetOdds) > 1 ? Number(opts.targetOdds) : live.targetOdds;
+    const maxOdds = Math.max(live.maxOdds, Math.ceil(targetOdds) + 1);
+    let stake = Number(opts.stake) > 0 ? Math.round(Number(opts.stake)) : randomStake(live.stakeMax);
+    const limits = this.viebet.limits ? await this.viebet.limits() : {};
+    stake = capStakeForPayout(stake, targetOdds, limits);
     const resp = await this.viebet.createSlip({
-      targetOdds: live.targetOdds, maxOdds: live.maxOdds, stake: live.stake, joinUrl: live.joinUrl,
+      targetOdds, maxOdds, stake, joinUrl: live.joinUrl,
     });
     const slip = normalizeSlip(resp);
     if (!slip.bookingCode) throw new Error('VieBet API returned no booking code');
-    await this.store.saveSlip(slip, live.targetOdds);
+    await this.store.saveSlip(slip, targetOdds);
     if (await this.store.alreadyPosted('slip', slip.bookingCode)) return slip;
     const headline = await groqHeadline({ ...this.cfg, aiPrompt: live.prompts.ai_prompt_slip }, 'slip', slip);
     const caption = live.template ? fillTemplate(live.template, slip, live.joinUrl, headline) : slipCaption({ ...slip, joinUrl: live.joinUrl, headline });

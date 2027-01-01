@@ -9,6 +9,9 @@ export class Store {
       payload: slip.raw,
     }], 'booking_code');
   }
+  async listSlips(limit = 30) {
+    return this.db.select('bot_slips', `?select=booking_code,total_odds,stake,payout,status,created_at&order=created_at.desc&limit=${Math.max(1, Math.min(100, limit))}`);
+  }
   async openSlips() {
     return this.db.select('bot_slips', '?select=*&status=eq.open&order=created_at.asc');
   }

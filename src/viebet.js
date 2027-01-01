@@ -47,6 +47,15 @@ export class VieBet {
     return json;
   }
   health() { return this.call('GET', '/api/bot/health'); }
+  // App limits halisi (admin settings): maxWinAmount + maxBetAmount.
+  async limits() {
+    try {
+      const res = await this.fetch(`${this.cfg.viebetBaseUrl}/api/payments/config`, { signal: AbortSignal.timeout(15000) });
+      if (!res.ok) return {};
+      const j = await res.json();
+      return { maxWinAmount: Number(j.maxWinAmount) || 0, maxBetAmount: Number(j.maxBetAmount) || 0 };
+    } catch { return {}; }
+  }
   createSlip({ targetOdds, maxOdds, stake, joinUrl }) {
     // Correct Score matches ONLY, strict (no fallback to other markets),
     // random target, total odds always under maxOdds.

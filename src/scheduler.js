@@ -10,7 +10,7 @@ export function duePostTime(cfg, lastPostedKey, date = new Date(), times = null)
   const key = `${eat.getFullYear()}-${eat.getMonth() + 1}-${eat.getDate()} ${hhmm}`;
   return key === lastPostedKey ? null : key;
 }
-export function startScheduler(cfg, poster, db, settings = null) {
+export function startScheduler(cfg, poster, db, settings = null, aiChannel = null) {
   let lastPostedKey = null;
   let busy = false;
   const tick = async () => {
@@ -20,6 +20,7 @@ export function startScheduler(cfg, poster, db, settings = null) {
       if (settings) {
         const s = await settings.load();
         if (!s.enabled) return; // .stop
+        if (s.ai_channel_enabled && aiChannel) { await aiChannel.tick(); return; } // AI inapanga siku
         times = await settings.effectiveTimes();
       }
       const due = duePostTime(cfg, lastPostedKey, new Date(), times);

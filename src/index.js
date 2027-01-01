@@ -11,6 +11,7 @@ import { Settings } from './settings.js';
 import { handleCommand } from './commands.js';
 import { pairPageHtml } from './pairPage.js';
 import { startScheduler } from './scheduler.js';
+import { AiChannel } from './aiChannel.js';
 
 const cfg = loadConfig();
 cfg.winSticker = process.env.WIN_STICKER_URL || process.env.WIN_STICKER_FILE || '';
@@ -21,7 +22,8 @@ const settings = new Settings(db, cfg);
 await settings.load(true);
 const session = new SessionController(cfg, db, baileys, pino({ level: 'silent' }));
 const poster = new Poster(cfg, { session, viebet: new VieBet(cfg, fetch, settings), store: new Store(db), db, settings });
-session.onMessage = msg => handleCommand({ cfg, settings, session, poster }, msg);
+const store = poster.store;
+session.onMessage = msg => handleCommand({ cfg, settings, session, poster, store }, msg);
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
 const readBody = req => new Promise(resolve => { let d = ''; req.on('data', c => d += c); req.on('end', () => { try { resolve(JSON.parse(d || '{}')); } catch { resolve({}); } }); });
 const pairAuthed = req => !cfg.pairToken || req.headers['x-pair-token'] === cfg.pairToken || new URL(req.url, 'http://x').searchParams.get('token') === cfg.pairToken;
@@ -62,6 +64,6 @@ const tryAutoConnect = async () => {
 if (!(await tryAutoConnect())) {
   const timer = setInterval(async () => { if (await tryAutoConnect()) clearInterval(timer); }, 30000);
 }
-startScheduler(cfg, poster, db, settings);
+startScheduler(cfg, poster, db, settings, new AiChannel(cfg, { session, poster, settings, db }));
 const s = await settings.load();
 console.log(`Scheduler: ${s.slips_per_day} slips/day at ${(await settings.effectiveTimes()).join(', ')} EAT, prefix "${s.prefix}", enabled=${s.enabled}`);

@@ -149,3 +149,60 @@ test('no bot/owner/viebet env + auto-connect register (no key typed)', async () 
   const msg = { key: { remoteJid: '255700000000@s.whatsapp.net', fromMe: true }, message: { conversation: '.setkey vb_live_x' } };
   assert.equal(await handleCommand({ cfg: {}, settings, session, poster: {} }, msg), false);
 });
+
+import { parseSendMkeka } from '../src/commands.js';
+import { randomStake, capStakeForPayout } from '../src/settings.js';
+import { sanitizeHype } from '../src/groq.js';
+import { fallbackPlan, parseAiPlan, swahiliTime } from '../src/aiChannel.js';
+
+test('.sendmkeka parse o=odds b=bet', () => {
+  assert.deepEqual(parseSendMkeka('20o 4500b'), { odds: 20, stake: 4500 });
+  assert.deepEqual(parseSendMkeka('4500b 20o'), { stake: 4500, odds: 20 });
+  assert.deepEqual(parseSendMkeka(''), {});
+});
+test('stake random under 50000, si 5000 fixed + payout cap', () => {
+  const vals = new Set();
+  for (let i = 0; i < 200; i++) { const v = randomStake(50000); assert.ok(v >= 100 && v < 50000); vals.add(v); }
+  assert.ok(vals.size > 50);
+  // maxWin 50M, odds 100 -> stake max 500k; maxBet inakata zaidi
+  assert.equal(capStakeForPayout(600000, 100, { maxWinAmount: 50000000, maxBetAmount: 15550000 }), 500000);
+  assert.equal(capStakeForPayout(4500, 20, { maxWinAmount: 50000000, maxBetAmount: 15550000 }), 4500);
+  assert.ok(capStakeForPayout(49900, 100, { maxWinAmount: 1000000 }) * 100 <= 1000000);
+});
+test('hype sanitize: hakuna jina/namba/admin', () => {
+  assert.equal(sanitizeHype('wanangu tuko sambamba 🔥'), 'wanangu tuko sambamba 🔥');
+  assert.equal(sanitizeHype('Micknella amesema'), null);
+  assert.equal(sanitizeHype('piga 255712345678'), null);
+  assert.equal(sanitizeHype('admin panel iko tayari'), null);
+});
+test('ai plan parse + fallback + swahili time', () => {
+  assert.equal(swahiliTime('11:00'), 'saa tano kamili asubuhi');
+  assert.equal(swahiliTime('17:00'), 'saa kumi na moja kamili jioni');
+  const p = parseAiPlan('{"slips":[{"time":"17:00","odds":20},{"time":"19:30","odds":45}],"hype":["16:00"]}',
+    { date: '2027-01-01', maxSlips: 3, maxOdds: 100, nowHHMM: '12:00' });
+  assert.equal(p.slips.length, 2); assert.equal(p.slips[0].odds, 20);
+  assert.equal(parseAiPlan('si json', { date: 'x', maxSlips: 3, maxOdds: 100, nowHHMM: '12:00' }), null);
+  const f = fallbackPlan({ date: '2027-01-01', maxSlips: 3, maxOdds: 100, nowHHMM: '08:00' });
+  assert.ok(f.slips.length >= 1 && f.slips.length <= 3);
+  assert.ok(f.slips.every(s => s.odds < 100 && s.time > '08:00'));
+});
+test('.mikeka + .ai on/off + .sendmkeka commands', async () => {
+  const rows = new Map();
+  const db = { select: async () => [...rows].map(([key, value]) => ({ key, value })), upsert: async (_t, [row]) => rows.set(row.key, row.value) };
+  const cfg = { prefix: '.', postTimesEat: ['09:00'], maxOdds: 100, stake: 5000, joinUrl: 'x' };
+  const settings = new Settings(db, cfg);
+  const sent = [];
+  const session = { connected: true, pairedNumber: '255700000000', channelJid: 'x', sock: { sendMessage: async (j, c) => sent.push(c.text) } };
+  let posted = null;
+  const poster = { generateAndPostSlip: async opts => { posted = opts; return { bookingCode: 'VB2', totalOdds: 20.5, stake: opts.stake || 12300 }; } };
+  const store = { listSlips: async () => [{ booking_code: 'VB1', total_odds: 55.28, stake: 5000, status: 'won', created_at: '2027-01-01T06:00:00Z' }] };
+  const msg = text => ({ key: { remoteJid: '255700000000@s.whatsapp.net', fromMe: true }, message: { conversation: text } });
+  await handleCommand({ cfg, settings, session, poster, store }, msg('.mikeka'));
+  assert.match(sent.at(-1), /VB1.*55\.28.*WON/);
+  await handleCommand({ cfg, settings, session, poster, store }, msg('.ai on'));
+  assert.equal(rows.get('ai_channel_enabled'), true);
+  await handleCommand({ cfg, settings, session, poster, store }, msg('.ai off'));
+  assert.equal(rows.get('ai_channel_enabled'), false);
+  await handleCommand({ cfg, settings, session, poster, store }, msg('.sendmkeka 20o 4500b'));
+  assert.deepEqual(posted, { targetOdds: 20, stake: 4500 });
+});

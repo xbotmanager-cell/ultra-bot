@@ -1,6 +1,9 @@
 // All bot settings live in Supabase bot_settings (editable, NOT hardcoded).
 // Env values are only first-boot defaults.
+export const HYPE_RULES = 'Street Swahili slang ya mtaani, maneno machache sana (max 12 words), kama wanangu / wakamaria tuko sambamba. NEVER mention jina la mtu, namba ya simu, admin, panel, system, au mambo ya ndani ya app. Mkeka useme umevuja (leaked). No quotes.';
 export const DEFAULT_PROMPTS = {
+  hype: `Andika message moja fupi ya hype ya WhatsApp channel. ${HYPE_RULES}`,
+  plan: 'You plan betting slips for today. Reply ONLY JSON {"slips":[{"time":"HH:MM","odds":20}],"hype":["HH:MM"]}. Times EAT between 08:00 and 22:00, future times only, odds random under {maxOdds}. Max {maxSlips} slips. You decide how many and when.',
   slip: 'Write ONE short exciting Swahili WhatsApp headline (max 8 words, with emojis) for a new betting slip odds {odds}+. No quotes, headline only.',
   won: 'Write ONE short exciting Swahili WhatsApp headline (max 8 words, with emojis) celebrating a won betting slip odds {odds}. No quotes, headline only.',
   lost: 'Write ONE short encouraging Swahili WhatsApp headline (max 8 words, with emojis) after a lost betting slip. No quotes, headline only.',
@@ -20,6 +23,11 @@ export class Settings {
       ai_prompt_slip: DEFAULT_PROMPTS.slip,
       ai_prompt_won: DEFAULT_PROMPTS.won,
       ai_prompt_lost: DEFAULT_PROMPTS.lost,
+      ai_channel_enabled: false,           // .ai on / .ai off
+      ai_prompt_hype: DEFAULT_PROMPTS.hype,
+      ai_prompt_plan: DEFAULT_PROMPTS.plan,
+      ai_plan: null,                       // {date, slips:[{time,odds,announced,sent}], hype:[{time,sent}]}
+      stake_random_max: 50000,             // stake random chini ya hii, si 5000 fixed
       viebet_token: '',                    // auto-issued by VieBet on first register, stored Supabase only
       bot_device_id: '',                   // auto-generated device identity (Supabase)
       bot_claim_secret: '',                // auto-generated, hashed server-side (Supabase)
@@ -74,4 +82,19 @@ export function effectiveTimes(times, slipsPerDay) {
     if (i > 48) break;
   }
   return [...out].sort().slice(0, n);
+}
+
+// Stake random, si hardcoded 5000: 1,000 .. chini ya max (default 50,000), round 100.
+export function randomStake(maxStake = 50000, rng = Math.random) {
+  const max = Math.max(2000, Number(maxStake) || 50000);
+  const v = 1000 + rng() * (max - 1000);
+  return Math.max(100, Math.min(max - 100, Math.round(v / 100) * 100));
+}
+// Cap stake so payout haiwezi kuzidi app max win (na max bet ya app).
+export function capStakeForPayout(stake, odds, limits = {}) {
+  let v = Math.max(100, Math.round(Number(stake) || 0));
+  const maxBet = Number(limits.maxBetAmount); const maxWin = Number(limits.maxWinAmount);
+  if (maxBet > 0) v = Math.min(v, Math.floor(maxBet));
+  if (maxWin > 0 && Number(odds) > 0) v = Math.min(v, Math.max(100, Math.floor(maxWin / Number(odds))));
+  return v;
 }
