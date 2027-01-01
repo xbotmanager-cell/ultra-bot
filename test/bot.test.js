@@ -66,3 +66,45 @@ test('scheduler due time EAT', () => {
   assert.ok(duePostTime(cfg, null, d));
   assert.equal(duePostTime(cfg, duePostTime(cfg, null, d), d), null);
 });
+
+import { effectiveTimes, Settings } from '../src/settings.js';
+import { handleCommand } from '../src/commands.js';
+import { pairPageHtml } from '../src/pairPage.js';
+
+test('slips per day effective times', () => {
+  assert.deepEqual(effectiveTimes(['09:00','15:00','20:00'], 2), ['09:00','15:00']);
+  assert.equal(effectiveTimes(['09:00'], 4).length, 4);
+  assert.deepEqual(effectiveTimes(['09:00'], 0), []);
+});
+
+test('commands prefix + setslips/setprompt in Supabase settings', async () => {
+  const rows = new Map();
+  const db = {
+    select: async () => [...rows].map(([key, value]) => ({ key, value })),
+    upsert: async (_t, [row]) => rows.set(row.key, row.value),
+  };
+  const cfg = { prefix: '.', postTimesEat: ['09:00','15:00','20:00'], targetOdds: 55, stake: 5000, joinUrl: 'x', ownerNumbers: ['255700000000'] };
+  const settings = new Settings(db, cfg);
+  const sent = [];
+  const session = { connected: true, channelJid: '120363@newsletter', sock: { sendMessage: async (jid, c) => sent.push(c.text) } };
+  const poster = { generateAndPostSlip: async () => ({ bookingCode: 'VB1', totalOdds: 55.1 }) };
+  const msg = text => ({ key: { remoteJid: '255700000000@s.whatsapp.net', fromMe: false }, message: { conversation: text } });
+  assert.equal(await handleCommand({ cfg, settings, session, poster }, msg('.stop')), true);
+  assert.equal(rows.get('enabled'), false);
+  await handleCommand({ cfg, settings, session, poster }, msg('.start'));
+  assert.equal(rows.get('enabled'), true);
+  await handleCommand({ cfg, settings, session, poster }, msg('.setslips 5'));
+  assert.equal(rows.get('slips_per_day'), 5);
+  await handleCommand({ cfg, settings, session, poster }, msg('.setprompt slip Headline kali odds {odds}'));
+  assert.match(rows.get('ai_prompt_slip'), /Headline kali/);
+  await handleCommand({ cfg, settings, session, poster }, msg('.setprefix !'));
+  assert.equal(rows.get('prefix'), '!');
+  assert.equal(await handleCommand({ cfg, settings, session, poster }, msg('.status')), false);
+  assert.equal(await handleCommand({ cfg, settings, session, poster }, msg('!status')), true);
+  assert.ok(sent.length >= 5);
+});
+
+test('pair page html', () => {
+  assert.match(pairPageHtml(), /Pair WhatsApp/);
+  assert.match(pairPageHtml(), /\/pair\/status/);
+});

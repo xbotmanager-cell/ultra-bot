@@ -15,6 +15,10 @@ export function loadConfig(env = process.env) {
     postTimesEat: (env.POST_TIMES_EAT || '09:00,15:00,20:00').split(',').map(s => s.trim()).filter(Boolean),
     resultCheckMinutes: Number(env.RESULT_CHECK_MINUTES || 5),
     sessionId: env.BOT_SESSION_ID || 'viebet-bot',
+    ownerNumbers: (env.OWNER_NUMBER || env.OWNER_NUMBERS || '').split(',').map(x=>x.replace(/\D/g,'')).filter(Boolean),
+    prefix: env.BOT_PREFIX || '.',
+    slipsPerDay: Number(env.SLIPS_PER_DAY || 0) || null,
+    pairToken: env.PAIR_TOKEN || '',
     port: Number(env.PORT || 3000),
   };
   const missing = [];

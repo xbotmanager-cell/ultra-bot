@@ -45,3 +45,26 @@ Pairing: code itaonekana kwenye logs (WhatsApp → Linked devices → Link with 
 ```bash
 npm test
 ```
+
+## Pairing page
+Fungua `http://HOST:PORT/pair` — inaonyesha QR + pairing code, weka namba ya bot upate code. Weka `PAIR_TOKEN` kulinda `/pair/code` na `/settings`.
+
+## Commands (WhatsApp, owner tu)
+Prefix inabadilishwa Supabase `bot_settings.prefix` (default `.`), au `.setprefix !`.
+Weka `OWNER_NUMBER=2557xxxxxxxx` (au tuma kutoka namba ya bot yenyewe).
+
+- `.menu` — commands zote
+- `.start` / `.stop` — washa / simamisha kutuma mikeka (Supabase `enabled`)
+- `.status` — hali ya bot
+- `.slip` — tuma mkeka sasa hivi
+- `.setslips 3` — mikeka kwa siku (Supabase `slips_per_day`)
+- `.settimes 09:00,15:00,20:00` — muda EAT
+- `.setodds 55` / `.setstake 5000`
+- `.prompt` — ona AI prompts
+- `.setprompt slip <text {odds}>` — badili AI prompt (Supabase, si hardcoded)
+
+## Settings (Supabase bot_settings, editable)
+`enabled`, `prefix`, `slips_per_day`, `post_times_eat`, `target_odds`, `stake`, `join_url`,
+`ai_prompt_slip/won/lost` (placeholder `{odds}`), `caption_template`
+(empty = format halisi; placeholders `{headline} {odds} {stake} {target} {payout} {code} {join}`).
+Env ni defaults za mwanzo tu. `GET/POST /settings` pia inapatikana (POST inahitaji PAIR_TOKEN kama imewekwa).

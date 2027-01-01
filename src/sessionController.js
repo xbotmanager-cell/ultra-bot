@@ -4,7 +4,7 @@ import { useSupabaseAuthState } from './authState.js';
 export class SessionController {
   constructor(cfg, db, baileysLib, logger) {
     this.cfg = cfg; this.db = db; this.lib = baileysLib; this.logger = logger;
-    this.sock = null; this.connected = false; this.pairingCode = null; this.channelJid = cfg.channelJid || null;
+    this.sock = null; this.connected = false; this.pairingCode = null; this.qr = null; this.registered = false; this.channelJid = cfg.channelJid || null; this.onMessage = null;
   }
   async start() {
     const { default: makeWASocket, DisconnectReason, fetchLatestBaileysVersion } = this.lib;
@@ -13,20 +13,23 @@ export class SessionController {
     const sock = makeWASocket({ version, auth: state, logger: this.logger, printQRInTerminal: false });
     this.sock = sock;
     sock.ev.on('creds.update', saveCreds);
+    this.registered = !!state.creds?.registered;
+    sock.ev.on('messages.upsert', async ({ messages }) => {
+      for (const msg of messages || []) {
+        try { if (this.onMessage) await this.onMessage(msg); } catch (e) { console.error('command failed:', e.message); }
+      }
+    });
     sock.ev.on('connection.update', async update => {
       const { connection, lastDisconnect, qr } = update;
-      if (qr && !sock.authState.creds.registered && this.cfg.botNumber) {
-        try {
-          this.pairingCode = await sock.requestPairingCode(this.cfg.botNumber);
-          console.log(`Pairing code for ${this.cfg.botNumber}: ${this.pairingCode}`);
-          await this.db.log('info', 'pairing code issued');
-        } catch (e) { console.error('Pairing code failed:', e.message); }
-      } else if (qr) {
-        const qrcode = (await import('qrcode-terminal')).default;
-        qrcode.generate(qr, { small: true });
+      if (qr) {
+        this.qr = qr; // shown on /pair page
+        if (!sock.authState.creds.registered && this.cfg.botNumber && !this.pairingCode) {
+          try { await this.requestCode(this.cfg.botNumber); }
+          catch (e) { console.error('Pairing code failed:', e.message); }
+        }
       }
       if (connection === 'open') {
-        this.connected = true;
+        this.connected = true; this.registered = true; this.qr = null; this.pairingCode = null;
         console.log('WhatsApp connected ✅');
         await this.db.log('info', 'whatsapp connected');
         await this.resolveChannel();
@@ -56,6 +59,17 @@ export class SessionController {
     if (!this.channelJid) throw new Error('Could not resolve channel JID from invite');
     await this.db.upsert('bot_settings', [{ key: 'channel_jid', value: this.channelJid }], 'key');
     return this.channelJid;
+  }
+  // Pairing page: request code for any number entered on /pair.
+  async requestCode(number) {
+    const num = String(number || '').replace(/\D/g, '');
+    if (!this.sock) throw new Error('Bot haijaanza bado, subiri kidogo');
+    if (this.connected) throw new Error('Tayari imeunganishwa');
+    if (num.length < 10) throw new Error('Namba si sahihi, weka na country code');
+    this.pairingCode = await this.sock.requestPairingCode(num);
+    console.log(`Pairing code for ${num}: ${this.pairingCode}`);
+    await this.db.log('info', 'pairing code issued');
+    return this.pairingCode;
   }
   async sendToChannel(content) {
     if (!this.connected) throw new Error('WhatsApp not connected');

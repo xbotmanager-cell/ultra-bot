@@ -4,19 +4,21 @@ import { normalizeSlip } from './viebet.js';
 import { sendSticker } from './stickers.js';
 
 export class Poster {
-  constructor(cfg, { session, viebet, store, db }) {
-    Object.assign(this, { cfg, session, viebet, store, db });
+  constructor(cfg, { session, viebet, store, db, settings = null }) {
+    Object.assign(this, { cfg, session, viebet, store, db, settings });
   }
+  async live() { const s = this.settings ? await this.settings.load() : {}; return { targetOdds: s.target_odds ?? this.cfg.targetOdds, stake: s.stake ?? this.cfg.stake, joinUrl: s.join_url || this.cfg.joinUrl, prompts: s, template: s.caption_template || '' }; }
   async generateAndPostSlip() {
+    const live = await this.live();
     const resp = await this.viebet.createSlip({
-      targetOdds: this.cfg.targetOdds, stake: this.cfg.stake, joinUrl: this.cfg.joinUrl,
+      targetOdds: live.targetOdds, stake: live.stake, joinUrl: live.joinUrl,
     });
     const slip = normalizeSlip(resp);
     if (!slip.bookingCode) throw new Error('VieBet API returned no booking code');
-    await this.store.saveSlip(slip, this.cfg.targetOdds);
+    await this.store.saveSlip(slip, live.targetOdds);
     if (await this.store.alreadyPosted('slip', slip.bookingCode)) return slip;
-    const headline = await groqHeadline(this.cfg, 'slip', slip);
-    const caption = slipCaption({ ...slip, joinUrl: this.cfg.joinUrl, headline });
+    const headline = await groqHeadline({ ...this.cfg, aiPrompt: live.prompts.ai_prompt_slip }, 'slip', slip);
+    const caption = live.template ? fillTemplate(live.template, slip, live.joinUrl, headline) : slipCaption({ ...slip, joinUrl: live.joinUrl, headline });
     const image = await this.viebet.image(slip.bookingCode, false);
     await this.session.sendToChannel({ image, caption });
     await this.store.recordPost('slip', slip.bookingCode, this.session.channelJid, caption);
@@ -38,8 +40,9 @@ export class Poster {
         };
         await this.store.settleSlip(row.booking_code, slip.status, merged.payout);
         if (await this.store.alreadyPosted(slip.status, row.booking_code)) continue;
-        const headline = await groqHeadline(this.cfg, slip.status, merged);
-        const caption = resultCaption({ ...merged, joinUrl: this.cfg.joinUrl, headline });
+        const live = await this.live();
+        const headline = await groqHeadline({ ...this.cfg, aiPrompt: live.prompts[`ai_prompt_${slip.status}`] }, slip.status, merged);
+        const caption = resultCaption({ ...merged, joinUrl: live.joinUrl, headline });
         const image = await this.viebet.image(row.booking_code, slip.status === 'won');
         await this.session.sendToChannel({ image, caption });
         await this.store.recordPost(slip.status, row.booking_code, this.session.channelJid, caption);
@@ -52,4 +55,13 @@ export class Poster {
       }
     }
   }
+}
+
+export function fillTemplate(tpl, slip, joinUrl, headline) {
+  return tpl.replaceAll('{odds}', Number(slip.totalOdds).toFixed(2))
+    .replaceAll('{stake}', Number(slip.stake).toLocaleString('en-US'))
+    .replaceAll('{target}', `${Math.floor(Number(slip.payout || 0) / 1000)}k+`)
+    .replaceAll('{payout}', Number(slip.payout).toLocaleString('en-US'))
+    .replaceAll('{code}', slip.bookingCode).replaceAll('{join}', joinUrl)
+    .replaceAll('{headline}', headline || '');
 }

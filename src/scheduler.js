@@ -1,22 +1,28 @@
-// Simple scheduler: slip posts at POST_TIMES_EAT (Africa/Dar_es_Salaam),
-// result checks every RESULT_CHECK_MINUTES.
+// Scheduler: slips_per_day + post_times_eat + enabled from Supabase settings.
+// Result checks every RESULT_CHECK_MINUTES.
 export function eatNow(date = new Date()) {
   return new Date(date.toLocaleString('en-US', { timeZone: 'Africa/Dar_es_Salaam' }));
 }
-export function duePostTime(cfg, lastPostedKey, date = new Date()) {
+export function duePostTime(cfg, lastPostedKey, date = new Date(), times = null) {
   const eat = eatNow(date);
   const hhmm = `${String(eat.getHours()).padStart(2, '0')}:${String(eat.getMinutes()).padStart(2, '0')}`;
-  if (!cfg.postTimesEat.includes(hhmm)) return null;
+  if (!(times || cfg.postTimesEat).includes(hhmm)) return null;
   const key = `${eat.getFullYear()}-${eat.getMonth() + 1}-${eat.getDate()} ${hhmm}`;
   return key === lastPostedKey ? null : key;
 }
-export function startScheduler(cfg, poster, db) {
+export function startScheduler(cfg, poster, db, settings = null) {
   let lastPostedKey = null;
   let busy = false;
   const tick = async () => {
     if (busy) return; busy = true;
     try {
-      const due = duePostTime(cfg, lastPostedKey);
+      let times = cfg.postTimesEat;
+      if (settings) {
+        const s = await settings.load();
+        if (!s.enabled) return; // .stop
+        times = await settings.effectiveTimes();
+      }
+      const due = duePostTime(cfg, lastPostedKey, new Date(), times);
       if (due) { lastPostedKey = due; await poster.generateAndPostSlip(); }
     } catch (e) { await db.log('error', 'scheduled slip failed', { error: e.message }); }
     finally { busy = false; }
