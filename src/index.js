@@ -37,14 +37,14 @@ createServer(async (req, res) => {
       return json(res, 200, { connected: session.connected, registered: session.registered, pairingCode: session.pairingCode, botNumber: session.pairedNumber, qrDataUrl, channel: session.channelJid });
     }
     if (path === '/pair/code' && req.method === 'POST') {
-      if (!pairAuthed(req)) return json(res, 401, { ok: false, error: 'Pair token si sahihi' });
+      if (!pairAuthed(req)) return json(res, 401, { ok: false, error: 'Invalid pair token' });
       const { number } = await readBody(req);
       return json(res, 200, { ok: true, code: await session.requestCode(number) });
     }
     if (path === '/health') { const s = await settings.load(); return json(res, 200, { ok: true, whatsapp: session.connected, channel: session.channelJid, enabled: s.enabled, prefix: s.prefix, slipsPerDay: s.slips_per_day, times: await settings.effectiveTimes() }); }
     if (path === '/settings' && req.method === 'GET') { const s = { ...(await settings.load(true)) }; s.viebet_token = s.viebet_token ? '••••set' : ''; s.bot_claim_secret = s.bot_claim_secret ? '••••set' : ''; return json(res, 200, s); }
     if (path === '/settings' && req.method === 'POST') {
-      if (!pairAuthed(req)) return json(res, 401, { ok: false, error: 'Token si sahihi' });
+      if (!pairAuthed(req)) return json(res, 401, { ok: false, error: 'Invalid token' });
       const body = await readBody(req);
       for (const [k, v] of Object.entries(body)) await settings.set(k, v);
       return json(res, 200, { ok: true, settings: await settings.load(true) });

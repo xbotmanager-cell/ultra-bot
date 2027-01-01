@@ -71,3 +71,7 @@ Owner ni namba ya bot yenyewe (iliyopairiwa). Tuma commands kutoka namba hiyo.
 `ai_prompt_slip/won/lost/hype/plan`, `ai_channel_enabled`, `ai_plan`, `stake_random_max`, `caption_template`
 (empty = format halisi; placeholders `{headline} {odds} {stake} {target} {payout} {code} {join}`).
 Env ni defaults za mwanzo tu. `GET/POST /settings` pia inapatikana (POST inahitaji PAIR_TOKEN kama imewekwa).
+
+
+## Language
+Bot commands, replies and pairing page: English only. AI channel messages (hype, announcements, slip captions): Swahili street slang only.

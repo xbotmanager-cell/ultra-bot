@@ -5,10 +5,10 @@ export async function groqHeadline(cfg, kind, data, fetchFn = fetch) {
   if (!cfg.groqApiKey) return null;
   try {
     const template = cfg.aiPrompt || (kind === 'won'
-      ? 'Write ONE short exciting Swahili WhatsApp headline (max 8 words, with emojis) celebrating a won betting slip odds {odds}. No quotes, headline only.'
+      ? 'Write ONE short exciting Swahili street-slang WhatsApp headline, Swahili only, no English, (max 8 words, with emojis) celebrating a won betting slip odds {odds}. No quotes, headline only.'
       : kind === 'lost'
-        ? 'Write ONE short encouraging Swahili WhatsApp headline (max 8 words, with emojis) after a lost betting slip. No quotes, headline only.'
-        : 'Write ONE short exciting Swahili WhatsApp headline (max 8 words, with emojis) for a new betting slip odds {odds}+. No quotes, headline only.');
+        ? 'Write ONE short encouraging Swahili street-slang WhatsApp headline, Swahili only, no English, (max 8 words, with emojis) after a lost betting slip. No quotes, headline only.'
+        : 'Write ONE short exciting Swahili street-slang WhatsApp headline, Swahili only, no English, (max 8 words, with emojis) for a new betting slip odds {odds}+. No quotes, headline only.');
     const prompt = template.replaceAll('{odds}', String(data.totalOdds ?? ''));
     const res = await fetchFn('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
@@ -28,7 +28,7 @@ export function sanitizeHype(text) {
   if (!text) return null;
   const line = String(text).trim().split('\n')[0].slice(0, 140);
   if (BANNED.test(line)) return null;
-  if (/\+?\d[\d\s-]{7,}\d/.test(line)) return null; // namba ya simu
+  if (/\+?\d[\d\s-]{7,}\d/.test(line)) return null; // phone number
   return line;
 }
 export async function groqText(cfg, prompt, { maxTokens = 60, fetchFn = fetch } = {}) {

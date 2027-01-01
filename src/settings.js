@@ -1,12 +1,12 @@
 // All bot settings live in Supabase bot_settings (editable, NOT hardcoded).
 // Env values are only first-boot defaults.
-export const HYPE_RULES = 'Street Swahili slang ya mtaani, maneno machache sana (max 12 words), kama wanangu / wakamaria tuko sambamba. NEVER mention jina la mtu, namba ya simu, admin, panel, system, au mambo ya ndani ya app. Mkeka useme umevuja (leaked). No quotes.';
+export const HYPE_RULES = 'Reply ONLY in street Swahili slang, very few words (max 12), like wanangu / wakamaria tuko sambamba. NEVER mention any person name, phone number, admin, panel, system, or app internals. Say the slip has leaked (umevuja). No English. No quotes.';
 export const DEFAULT_PROMPTS = {
-  hype: `Andika message moja fupi ya hype ya WhatsApp channel. ${HYPE_RULES}`,
+  hype: `Write ONE short WhatsApp channel hype message in Swahili street slang only. ${HYPE_RULES}`,
   plan: 'You plan betting slips for today. Reply ONLY JSON {"slips":[{"time":"HH:MM","odds":20}],"hype":["HH:MM"]}. Times EAT between 08:00 and 22:00, future times only, odds random under {maxOdds}. Max {maxSlips} slips. You decide how many and when.',
-  slip: 'Write ONE short exciting Swahili WhatsApp headline (max 8 words, with emojis) for a new betting slip odds {odds}+. No quotes, headline only.',
-  won: 'Write ONE short exciting Swahili WhatsApp headline (max 8 words, with emojis) celebrating a won betting slip odds {odds}. No quotes, headline only.',
-  lost: 'Write ONE short encouraging Swahili WhatsApp headline (max 8 words, with emojis) after a lost betting slip. No quotes, headline only.',
+  slip: 'Write ONE short exciting Swahili street-slang WhatsApp headline, Swahili only, no English, (max 8 words, with emojis) for a new betting slip odds {odds}+. No quotes, headline only.',
+  won: 'Write ONE short exciting Swahili street-slang WhatsApp headline, Swahili only, no English, (max 8 words, with emojis) celebrating a won betting slip odds {odds}. No quotes, headline only.',
+  lost: 'Write ONE short encouraging Swahili street-slang WhatsApp headline, Swahili only, no English, (max 8 words, with emojis) after a lost betting slip. No quotes, headline only.',
 };
 
 export class Settings {
@@ -27,7 +27,7 @@ export class Settings {
       ai_prompt_hype: DEFAULT_PROMPTS.hype,
       ai_prompt_plan: DEFAULT_PROMPTS.plan,
       ai_plan: null,                       // {date, slips:[{time,odds,announced,sent}], hype:[{time,sent}]}
-      stake_random_max: 50000,             // stake random chini ya hii, si 5000 fixed
+      stake_random_max: 50000,             // random stake under this, not fixed 5000
       viebet_token: '',                    // auto-issued by VieBet on first register, stored Supabase only
       bot_device_id: '',                   // auto-generated device identity (Supabase)
       bot_claim_secret: '',                // auto-generated, hashed server-side (Supabase)

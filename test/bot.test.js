@@ -206,3 +206,12 @@ test('.mikeka + .ai on/off + .sendmkeka commands', async () => {
   await handleCommand({ cfg, settings, session, poster, store }, msg('.sendmkeka 20o 4500b'));
   assert.deepEqual(posted, { targetOdds: 20, stake: 4500 });
 });
+
+test('language: bot English, AI channel Swahili', async () => {
+  const html = pairPageHtml();
+  assert.match(html, /Pair the bot number with WhatsApp/);
+  assert.doesNotMatch(html, /Weka namba|zinahifadhiwa/);
+  const { DEFAULT_PROMPTS } = await import('../src/settings.js');
+  assert.match(DEFAULT_PROMPTS.hype, /Swahili street slang only/);
+  assert.match(DEFAULT_PROMPTS.slip, /Swahili only, no English/);
+});

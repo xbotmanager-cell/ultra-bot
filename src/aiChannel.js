@@ -95,7 +95,7 @@ export class AiChannel {
         slip.announced = true; changed = true;
         const fallback = `wanangu ${swahiliTime(slip.time)} natuma MKEKA umevuja odds ${slip.odds}+ 🔥👀`;
         const ai = sanitizeHype(await groqText(this.cfg,
-          `${s.ai_prompt_hype}\nTangaza: ${swahiliTime(slip.time)} unatuma MKEKA umevuja odds ${slip.odds}+. Mfano: "${fallback}"`));
+          `${s.ai_prompt_hype}\nAnnounce in Swahili street slang only: ${swahiliTime(slip.time)} you send a leaked slip (MKEKA umevuja) odds ${slip.odds}+. Example: "${fallback}"`));
         await this.session.sendToChannel({ text: ai && ai.includes(String(slip.odds)) ? ai : fallback });
       }
       if (!slip.sent && now >= slip.time) {

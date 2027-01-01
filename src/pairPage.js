@@ -67,13 +67,13 @@ button:active{transform:translateY(2px) scale(.99)}button:disabled{opacity:.55;c
 <div class="stage"><main class="card" id="card">
 <div class="z2"><div class="logo">🤖</div>
 <h1>Ultra <b>Bot</b></h1>
-<p class="sub">Pair bot number na WhatsApp. Session na data zote zinahifadhiwa Supabase — hakuna disk.</p>
+<p class="sub">Pair the bot number with WhatsApp. Session and all data are stored in Supabase — no disk.</p>
 <span id="badge" class="badge"><i></i>Checking…</span></div>
 <div class="z"><div id="qr" class="qr" style="display:none"></div>
 <div id="code" class="code" style="display:none" title="Tap to copy"></div>
 <ol><li>WhatsApp → <b>Settings → Linked devices</b></li>
 <li><b>Link a device → Link with phone number instead</b></li>
-<li>Weka namba ya bot hapa chini, ingiza pairing code</li></ol>
+<li>Enter the bot number below, then enter the pairing code</li></ol>
 <label for="num">Bot phone number</label>
 <input id="num" inputmode="tel" autocomplete="tel" placeholder="2557xxxxxxxx">
 <button id="btn">Get pairing code</button><p id="err" class="err"></p>
@@ -97,7 +97,7 @@ if(s.qrDataUrl&&!s.connected){$('qr').style.display='grid';$('qr').innerHTML='<i
 }catch(e){}}
 $('code').onclick=()=>{if(lastCode&&navigator.clipboard)navigator.clipboard.writeText(lastCode.replace(/[^A-Z0-9]/gi,''))};
 $('btn').onclick=async()=>{$('err').textContent='';const number=$('num').value.replace(/\\D/g,'');
-if(number.length<10){$('err').textContent='Weka namba sahihi na country code.';return}
+if(number.length<10){$('err').textContent='Enter a valid number with country code.';return}
 $('btn').disabled=true;$('btn').textContent='Requesting…';
 try{const r=await fetch('/pair/code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({number})});
 const s=await r.json();if(!r.ok)throw new Error(s.error||'Failed');poll()}

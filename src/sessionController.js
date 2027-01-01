@@ -61,8 +61,8 @@ export class SessionController {
   async requestCode(number) {
     const num = String(number || '').replace(/\D/g, '');
     if (!this.sock) throw new Error('Bot haijaanza bado, subiri kidogo');
-    if (this.connected) throw new Error('Tayari imeunganishwa');
-    if (num.length < 10) throw new Error('Namba si sahihi, weka na country code');
+    if (this.connected) throw new Error('Already connected');
+    if (num.length < 10) throw new Error('Invalid number, include country code');
     this.pairingCode = await this.sock.requestPairingCode(num);
     console.log(`Pairing code for ${num}: ${this.pairingCode}`);
     await this.db.log('info', 'pairing code issued');
