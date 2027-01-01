@@ -1,10 +1,11 @@
 // VieBet Bot API client.
 export class VieBet {
-  constructor(cfg, fetchFn = fetch) { this.cfg = cfg; this.fetch = fetchFn; }
+  constructor(cfg, fetchFn = fetch, settings = null) { this.cfg = cfg; this.fetch = fetchFn; this.settings = settings; }
+  async apiKey() { const k = this.settings ? (await this.settings.load()).viebet_api_key : ''; if (!k) throw new Error('VieBet haijaunganishwa: tuma .setkey <key> kutoka namba ya bot (Admin -> API Keys, scope All)'); return k; }
   async call(method, path, body) {
     const res = await this.fetch(`${this.cfg.viebetBaseUrl}${path}`, {
       method,
-      headers: { 'x-api-key': this.cfg.viebetApiKey, 'Content-Type': 'application/json' },
+      headers: { 'x-api-key': await this.apiKey(), 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(30000),
     });
@@ -25,7 +26,7 @@ export class VieBet {
   async image(code, won = false) {
     const path = `/api/bot/booking/${encodeURIComponent(code)}/${won ? 'won-image' : 'image'}`;
     const res = await this.fetch(`${this.cfg.viebetBaseUrl}${path}`, {
-      headers: { 'x-api-key': this.cfg.viebetApiKey },
+      headers: { 'x-api-key': await this.apiKey() },
       signal: AbortSignal.timeout(30000),
     });
     if (!res.ok) throw new Error(`VieBet image HTTP ${res.status}`);

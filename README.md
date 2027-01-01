@@ -4,22 +4,21 @@ Baileys WhatsApp bot: inaunda mikeka VieBet kwa API, inatuma booking image + cap
 
 ## Setup
 1. Supabase mpya ya bot: run `sql/001_bot_schema.sql` kwenye SQL Editor.
-2. VieBet Admin → API Keys: tengeneza key (scope All), copy mara moja.
-3. Weka env (tazama `.env.example`): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (secret key ya bot project), `VIEBET_API_KEY`, `BOT_NUMBER`, `WHATSAPP_CHANNEL_JID` (au `WHATSAPP_CHANNEL_INVITE`), `GROQ_API_KEY` (optional).
+2. Weka env muhimu tu: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `WHATSAPP_CHANNEL_INVITE`, `GROQ_API_KEY`, `MAX_ODDS`.
+3. Pair WhatsApp kwenye `/pair` (weka namba hapo). Bot number = namba iliyopairiwa, owner = namba hiyo hiyo (hakuna BOT_NUMBER/OWNER_NUMBER env).
+4. **Unganisha VieBet (mara moja):** VieBet Admin → API Keys tengeneza key scope All, kisha WhatsApp tuma `.setkey <key>` kutoka namba ya bot. Key inahifadhiwa Supabase bot_settings, message inafutwa, hakuna VIEBET_API_KEY env.
 4. Bot number lazima iwe **admin wa channel**.
 
 ## Run (one command)
 ```bash
 npm install && npm start
 ```
-Pairing: code itaonekana kwenye logs (WhatsApp → Linked devices → Link with phone number), au QR kama `BOT_NUMBER` haijawekwa. Session inahifadhiwa Supabase, restart hailazimishi kupair tena.
+Pairing: fungua `/pair`, weka namba ya bot, ingiza code WhatsApp → Linked devices. Session inahifadhiwa Supabase, restart hailazimishi kupair tena.
 
 ## Env
 | Name | Maana |
 |---|---|
 | SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY | Bot Supabase project (mpya, tofauti na VieBet) |
-| VIEBET_BASE_URL / VIEBET_API_KEY | VieBet Bot API |
-| BOT_NUMBER | Namba ya bot, mfano 2557xxxxxxxx |
 | WHATSAPP_CHANNEL_JID | `120363...@newsletter` au tumia WHATSAPP_CHANNEL_INVITE link |
 | GROQ_API_KEY / GROQ_MODEL | AI headlines (optional) |
 | MAX_ODDS | Max total odds, default 100. Kila mkeka odds ni RANDOM chini ya max (si 55 fixed), Correct Score matches tu. Badili WhatsApp: `.setodds 100` (Supabase `max_odds`) |
@@ -51,9 +50,10 @@ Fungua `http://HOST:PORT/pair` — inaonyesha QR + pairing code, weka namba ya b
 
 ## Commands (WhatsApp, owner tu)
 Prefix inabadilishwa Supabase `bot_settings.prefix` (default `.`), au `.setprefix !`.
-Weka `OWNER_NUMBER=2557xxxxxxxx` (au tuma kutoka namba ya bot yenyewe).
+Owner ni namba ya bot yenyewe (iliyopairiwa). Tuma commands kutoka namba hiyo.
 
 - `.menu` — commands zote
+- `.setkey <key>` — unganisha VieBet mara moja (Supabase) / `.connect` — hali
 - `.start` / `.stop` — washa / simamisha kutuma mikeka (Supabase `enabled`)
 - `.status` — hali ya bot
 - `.slip` — tuma mkeka sasa hivi

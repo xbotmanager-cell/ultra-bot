@@ -4,7 +4,7 @@ import { useSupabaseAuthState } from './authState.js';
 export class SessionController {
   constructor(cfg, db, baileysLib, logger) {
     this.cfg = cfg; this.db = db; this.lib = baileysLib; this.logger = logger;
-    this.sock = null; this.connected = false; this.pairingCode = null; this.qr = null; this.registered = false; this.channelJid = cfg.channelJid || null; this.onMessage = null;
+    this.sock = null; this.connected = false; this.pairedNumber = null; this.pairingCode = null; this.qr = null; this.registered = false; this.channelJid = cfg.channelJid || null; this.onMessage = null;
   }
   async start() {
     const { default: makeWASocket, DisconnectReason, fetchLatestBaileysVersion } = this.lib;
@@ -23,13 +23,10 @@ export class SessionController {
       const { connection, lastDisconnect, qr } = update;
       if (qr) {
         this.qr = qr; // shown on /pair page
-        if (!sock.authState.creds.registered && this.cfg.botNumber && !this.pairingCode) {
-          try { await this.requestCode(this.cfg.botNumber); }
-          catch (e) { console.error('Pairing code failed:', e.message); }
-        }
+// Pairing number is entered on /pair page (no BOT_NUMBER env).
       }
       if (connection === 'open') {
-        this.connected = true; this.registered = true; this.qr = null; this.pairingCode = null;
+        this.connected = true; this.registered = true; this.pairedNumber = (sock.user?.id || state.creds?.me?.id || '').replace(/\D/g, '').replace(/^(\d+).*/, '$1') || this.pairedNumber; if (this.pairedNumber) await this.db.upsert('bot_settings', [{ key: 'bot_number', value: this.pairedNumber }], 'key').catch(()=>{}); this.qr = null; this.pairingCode = null;
         console.log('WhatsApp connected ✅');
         await this.db.log('info', 'whatsapp connected');
         await this.resolveChannel();

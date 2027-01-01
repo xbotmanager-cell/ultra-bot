@@ -7,11 +7,12 @@ export function extractText(msg) {
   return (m.conversation || m.extendedTextMessage?.text || m.imageMessage?.caption || '').trim();
 }
 
-export function isOwner(cfg, msg) {
+export function isOwner(cfg, msg, session = null) {
+  // Owner = the paired bot number itself (no OWNER_NUMBER env).
   if (msg?.key?.fromMe) return true;
   const sender = (msg?.key?.participant || msg?.key?.remoteJid || '').replace(/\D/g, '');
-  const owners = cfg.ownerNumbers || [];
-  return owners.length > 0 && owners.some(o => sender.endsWith(o) || o.endsWith(sender));
+  const paired = (session?.pairedNumber || session?.sock?.user?.id || '').replace(/\D/g, '');
+  return !!paired && !!sender && (sender.endsWith(paired) || paired.endsWith(sender));
 }
 
 export async function handleCommand({ cfg, settings, session, poster }, msg) {
@@ -20,7 +21,7 @@ export async function handleCommand({ cfg, settings, session, poster }, msg) {
   const s = await settings.load();
   const prefix = s.prefix || '.';
   if (!text.startsWith(prefix)) return false;
-  if (!isOwner(cfg, msg)) return false;
+  if (!isOwner(cfg, msg, session)) return false;
   const [rawCmd, ...rest] = text.slice(prefix.length).trim().split(/\s+/);
   const cmd = (rawCmd || '').toLowerCase();
   const arg = rest.join(' ').trim();
@@ -29,6 +30,19 @@ export async function handleCommand({ cfg, settings, session, poster }, msg) {
   const times = await settings.effectiveTimes();
 
   switch (cmd) {
+    case 'setkey': {
+      const key = arg.trim();
+      if (!/^vb_(live|test|master)_\S+$/.test(key)) { await reply(`Tumia: ${prefix}setkey vb_live_... (tengeneza Admin -> API Keys, scope All)`); return true; }
+      await settings.set('viebet_api_key', key);
+      try { await session.sock?.sendMessage(jid, { delete: msg.key }); } catch {}
+      await reply('✅ VieBet imeunganishwa moja kwa moja (admin power). Key imehifadhiwa Supabase, si env.');
+      return true;
+    }
+    case 'connect': {
+      const cur = await settings.load(true);
+      await reply(cur.viebet_api_key ? '✅ VieBet connected (admin power).' : `❌ Bado. Tengeneza key Admin -> API Keys (scope All), kisha tuma ${prefix}setkey <key> hapa.`);
+      return true;
+    }
     case 'start':
       await settings.set('enabled', true);
       await reply(`✅ Bot imewashwa. Mikeka ${s.slips_per_day}/siku saa ${times.join(', ')} EAT.`);
@@ -47,6 +61,8 @@ export async function handleCommand({ cfg, settings, session, poster }, msg) {
         `Mikeka/siku: ${cur.slips_per_day} (${times.join(', ')} EAT)`,
         `Odds: random chini ya ${cur.max_odds} (Correct Score) | Stake: TSh ${Number(cur.stake).toLocaleString()}`,
         `Prefix: ${prefix}`,
+        `VieBet: ${cur.viebet_api_key ? '✅ connected' : '❌ tuma ' + prefix + 'setkey <key>'}`,
+        `Bot/Owner: ${session.pairedNumber || cur.bot_number || 'haijapairiwa'}`,
       ].join('\n'));
       return true;
     }
@@ -123,6 +139,8 @@ export async function handleCommand({ cfg, settings, session, poster }, msg) {
         `${prefix}prompt — ona AI prompts`,
         `${prefix}setprompt slip <text> — badili AI prompt`,
         `${prefix}setprefix ! — badili prefix`,
+        `${prefix}setkey <key> — unganisha VieBet (mara moja, Supabase)`,
+        `${prefix}connect — hali ya connection`,
       ].join('\n'));
       return true;
     default:

@@ -20,7 +20,7 @@ console.log('Supabase connected ✅');
 const settings = new Settings(db, cfg);
 await settings.load(true);
 const session = new SessionController(cfg, db, baileys, pino({ level: 'silent' }));
-const poster = new Poster(cfg, { session, viebet: new VieBet(cfg), store: new Store(db), db, settings });
+const poster = new Poster(cfg, { session, viebet: new VieBet(cfg, fetch, settings), store: new Store(db), db, settings });
 session.onMessage = msg => handleCommand({ cfg, settings, session, poster }, msg);
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
 const readBody = req => new Promise(resolve => { let d = ''; req.on('data', c => d += c); req.on('end', () => { try { resolve(JSON.parse(d || '{}')); } catch { resolve({}); } }); });
@@ -32,15 +32,15 @@ createServer(async (req, res) => {
     if (path === '/pair/status') {
       let qrDataUrl = null;
       if (session.qr && !session.connected) { try { qrDataUrl = await (await import('qrcode')).default.toDataURL(session.qr, { width: 480, margin: 1 }); } catch {} }
-      return json(res, 200, { connected: session.connected, registered: session.registered, pairingCode: session.pairingCode, qrDataUrl, channel: session.channelJid });
+      return json(res, 200, { connected: session.connected, registered: session.registered, pairingCode: session.pairingCode, botNumber: session.pairedNumber, qrDataUrl, channel: session.channelJid });
     }
     if (path === '/pair/code' && req.method === 'POST') {
       if (!pairAuthed(req)) return json(res, 401, { ok: false, error: 'Pair token si sahihi' });
       const { number } = await readBody(req);
-      return json(res, 200, { ok: true, code: await session.requestCode(number || cfg.botNumber) });
+      return json(res, 200, { ok: true, code: await session.requestCode(number) });
     }
     if (path === '/health') { const s = await settings.load(); return json(res, 200, { ok: true, whatsapp: session.connected, channel: session.channelJid, enabled: s.enabled, prefix: s.prefix, slipsPerDay: s.slips_per_day, times: await settings.effectiveTimes() }); }
-    if (path === '/settings' && req.method === 'GET') return json(res, 200, await settings.load(true));
+    if (path === '/settings' && req.method === 'GET') { const s = { ...(await settings.load(true)) }; s.viebet_api_key = s.viebet_api_key ? '••••set' : ''; return json(res, 200, s); }
     if (path === '/settings' && req.method === 'POST') {
       if (!pairAuthed(req)) return json(res, 401, { ok: false, error: 'Token si sahihi' });
       const body = await readBody(req);

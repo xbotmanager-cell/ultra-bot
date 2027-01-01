@@ -11,7 +11,7 @@ test('config fail-fast + publishable key rejected', () => {
   assert.throws(() => loadConfig({}), /Missing env/);
   assert.throws(() => loadConfig({
     SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'sb_publishable_abc',
-    VIEBET_API_KEY: 'vb_live_x', WHATSAPP_CHANNEL_JID: '1@newsletter',
+    WHATSAPP_CHANNEL_JID: '1@newsletter',
   }), /publishable/);
 });
 
@@ -83,10 +83,10 @@ test('commands prefix + setslips/setprompt in Supabase settings', async () => {
     select: async () => [...rows].map(([key, value]) => ({ key, value })),
     upsert: async (_t, [row]) => rows.set(row.key, row.value),
   };
-  const cfg = { prefix: '.', postTimesEat: ['09:00','15:00','20:00'], maxOdds: 100, stake: 5000, joinUrl: 'x', ownerNumbers: ['255700000000'] };
+  const cfg = { prefix: '.', postTimesEat: ['09:00','15:00','20:00'], maxOdds: 100, stake: 5000, joinUrl: 'x',  };
   const settings = new Settings(db, cfg);
   const sent = [];
-  const session = { connected: true, channelJid: '120363@newsletter', sock: { sendMessage: async (jid, c) => sent.push(c.text) } };
+  const session = { connected: true, pairedNumber: '255700000000', channelJid: '120363@newsletter', sock: { sendMessage: async (jid, c) => sent.push(c.text) } };
   const poster = { generateAndPostSlip: async () => ({ bookingCode: 'VB1', totalOdds: 55.1 }) };
   const msg = text => ({ key: { remoteJid: '255700000000@s.whatsapp.net', fromMe: false }, message: { conversation: text } });
   assert.equal(await handleCommand({ cfg, settings, session, poster }, msg('.stop')), true);
@@ -114,9 +114,9 @@ test('random target odds under max + setodds sets max_odds', async () => {
   assert.notEqual(randomTargetOdds(100, () => 0), randomTargetOdds(100, () => 1));
   const rows = new Map();
   const db = { select: async () => [...rows].map(([key, value]) => ({ key, value })), upsert: async (_t, [row]) => rows.set(row.key, row.value) };
-  const cfg = { prefix: '.', postTimesEat: ['09:00'], maxOdds: 100, stake: 5000, joinUrl: 'x', ownerNumbers: ['255700000000'] };
+  const cfg = { prefix: '.', postTimesEat: ['09:00'], maxOdds: 100, stake: 5000, joinUrl: 'x',  };
   const settings = new Settings(db, cfg);
-  const session = { connected: true, channelJid: 'x', sock: { sendMessage: async () => {} } };
+  const session = { connected: true, pairedNumber: '255700000000', channelJid: 'x', sock: { sendMessage: async () => {} } };
   const msg = text => ({ key: { remoteJid: '255700000000@s.whatsapp.net', fromMe: false }, message: { conversation: text } });
   await handleCommand({ cfg, settings, session, poster: {} }, msg('.setodds 80'));
   assert.equal(rows.get('max_odds'), 80);
@@ -125,4 +125,16 @@ test('random target odds under max + setodds sets max_odds', async () => {
 test('pair page html', () => {
   assert.match(pairPageHtml(), /Pair WhatsApp/);
   assert.match(pairPageHtml(), /\/pair\/status/);
+});
+
+test('no bot/owner/viebet env + setkey stores in Supabase', async () => {
+  const cfg = loadConfig({ SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_x', WHATSAPP_CHANNEL_INVITE: 'https://whatsapp.com/channel/x' });
+  assert.equal(cfg.botNumber, undefined); assert.equal(cfg.ownerNumbers, undefined); assert.equal(cfg.viebetApiKey, undefined);
+  const rows = new Map();
+  const db = { select: async () => [...rows].map(([key, value]) => ({ key, value })), upsert: async (_t, [row]) => rows.set(row.key, row.value) };
+  const settings = new Settings(db, { prefix: '.', postTimesEat: ['09:00'] });
+  const session = { connected: true, pairedNumber: '255700000000', sock: { sendMessage: async () => {} } };
+  const msg = { key: { remoteJid: '255700000000@s.whatsapp.net', fromMe: true }, message: { conversation: '.setkey vb_live_test123' } };
+  assert.equal(await handleCommand({ cfg: {}, settings, session, poster: {} }, msg), true);
+  assert.equal(rows.get('viebet_api_key'), 'vb_live_test123');
 });
