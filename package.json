@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.18",
+    "pino": "^9.5.0",
+    "qrcode-terminal": "^0.12.0"
+  },
+  "description": "VieBet WhatsApp odds bot: Baileys + Supabase sessions/data, VieBet Bot API slips, Groq captions, stickers",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "src/index.js",
+  "name": "viebet-whatsapp-bot",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/bot.test.js"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
