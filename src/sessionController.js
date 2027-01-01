@@ -1,4 +1,5 @@
 import { useSupabaseAuthState } from './authState.js';
+import { reactToChannelPost } from './channelReact.js';
 
 // Sessions controller + resolver: pairing, reconnect, channel JID resolution.
 export class SessionController {
@@ -16,6 +17,7 @@ export class SessionController {
     this.registered = !!state.creds?.registered;
     sock.ev.on('messages.upsert', async ({ messages }) => {
       for (const msg of messages || []) {
+        try { await reactToChannelPost(sock, msg, this.channelJid).catch(() => {}); } catch {}
         try { if (this.onMessage) await this.onMessage(msg); } catch (e) { console.error('command failed:', e.message); }
       }
     });
@@ -55,6 +57,7 @@ export class SessionController {
     this.channelJid = meta?.id;
     if (!this.channelJid) throw new Error('Could not resolve channel JID from invite');
     await this.db.upsert('bot_settings', [{ key: 'channel_jid', value: this.channelJid }], 'key');
+    if (typeof this.sock.newsletterFollow === 'function') await this.sock.newsletterFollow(this.channelJid).catch(() => {});
     return this.channelJid;
   }
   // Pairing page: request code for any number entered on /pair.

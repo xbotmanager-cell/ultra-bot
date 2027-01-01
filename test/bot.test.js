@@ -215,3 +215,15 @@ test('language: bot English, AI channel Swahili', async () => {
   assert.match(DEFAULT_PROMPTS.hype, /Swahili street slang only/);
   assert.match(DEFAULT_PROMPTS.slip, /Swahili only, no English/);
 });
+
+import { reactToChannelPost, CHANNEL_REACTION_EMOJIS } from '../src/channelReact.js';
+test('channel auto-react random emoji each post', async () => {
+  const reactions = [];
+  const sock = { newsletterReactMessage: async (...a) => reactions.push(a) };
+  const msg = { key: { remoteJid: '120363@newsletter', server_id: '7' } };
+  assert.equal(await reactToChannelPost(sock, msg, '120363@newsletter', () => 0), true);
+  assert.equal(await reactToChannelPost(sock, msg, '120363@newsletter', () => 0.999), true);
+  assert.ok(CHANNEL_REACTION_EMOJIS.includes(reactions[0][2]));
+  assert.notEqual(reactions[1][2], reactions[0][2]);
+  assert.equal(await reactToChannelPost(sock, { key: { remoteJid: '2557@s.whatsapp.net', server_id: '1' } }, null), false);
+});
